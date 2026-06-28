@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Managing SharePoint Embedded apps on SPAC — Prototype</title>
+<style>
+  :root{--spe:#0F6CBD;--spe-dark:#0a4d87;--ink:#201f1e;--grey:#605e5c;--line:#edebe9;
+        --bg:#f3f2f1;--ok:#107c41;--warn:#b85c00;--danger:#a4262c}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:#fff;
+       height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+  /* prototype banner */
+  .protobar{flex:0 0 auto;background:var(--ink);color:#fff;padding:8px 16px;font-size:12.5px;display:flex;gap:14px;align-items:center}
+  .protobar b{color:#7fc1ff}
+  .protobar .hint{margin-left:auto;color:#b9c4d6}
+
+  /* admin shell */
+  .adminbar{flex:0 0 auto;background:#0b0b0b;color:#fff;padding:9px 16px;font-size:13px;display:flex;align-items:center;gap:10px}
+  .adminbar .ttl{font-weight:600}
+  .adminbar .right{margin-left:auto;display:flex;gap:16px;color:#cfcfcf;font-size:12px;align-items:center}
+  .mslogo{display:inline-grid;grid-template-columns:1fr 1fr;gap:1.5px;width:18px;height:18px}
+  .mslogo i{display:block}
+  .mslogo i:nth-child(1){background:#F25022}.mslogo i:nth-child(2){background:#7FBA00}
+  .mslogo i:nth-child(3){background:#00A4EF}.mslogo i:nth-child(4){background:#FFB900}
+  .av{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--spe);color:#fff;
+      align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+  .layout{flex:1 1 auto;display:grid;grid-template-columns:212px 1fr;min-height:0}
+  .leftnav{background:#faf9f8;border-right:1px solid var(--line);overflow:auto;font-size:13px;padding:8px 0}
+  .leftnav .ni{padding:6px 16px;color:#3a3a3a}
+  .leftnav .ni.head{font-weight:600;color:#201f1e;margin-top:4px}
+  .leftnav .ni.sub{padding-left:30px;color:#555;cursor:default}
+  .leftnav .ni.sel{background:#eef1f4;border-left:3px solid var(--spe);color:var(--spe);font-weight:600;padding-left:13px}
+
+  .main{position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+  .listpane{padding:18px 22px;overflow:auto}
+  .listpane h1{font-size:22px;margin:0 0 4px}
+  .muted{color:var(--grey);font-size:13px}
+  .lnk{color:var(--spe);text-decoration:none;cursor:pointer}.lnk:hover{text-decoration:underline}
+  .tabsrow{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:14px 0 0}
+  .tabsrow .t{padding:8px 2px;font-size:13px;color:#555;cursor:pointer;border-bottom:2px solid transparent}
+  .tabsrow .t.on{color:var(--spe);border-color:var(--spe);font-weight:600}
+  .createbtn{color:var(--spe);font-weight:600;font-size:13px;margin:14px 0;display:inline-block}
+  table.grid{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  table.grid th{text-align:left;color:#555;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+  table.grid td{padding:9px 10px;border-bottom:1px solid #f4f3f2}
+  table.grid tr.row{cursor:pointer}
+  table.grid tr.row:hover{background:#f7fbff}
+  table.grid tr.sel{background:#eaf3fb}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ok)}
+  .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .pill.arch{color:var(--warn)}.pill.arch::before{background:var(--warn)}
+  .pill.del{color:var(--danger)}.pill.del::before{background:var(--danger)}
+
+  /* detail panel */
+  .scrim{position:absolute;inset:0;background:rgba(20,25,40,.18)}
+  .panel{position:absolute;top:0;right:0;bottom:0;width:660px;max-width:94%;background:#fff;
+         box-shadow:-10px 0 30px rgba(0,0,0,.22);display:flex;flex-direction:column}
+  .phead{flex:0 0 auto;padding:18px 22px 0}
+  .phead .row1{display:flex;align-items:center;gap:12px}
+  .phead .ic{width:42px;height:42px;border-radius:10px;background:var(--spe);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .phead h2{margin:0;font-size:19px}
+  .phead .sb{margin-left:auto;display:flex;gap:14px;color:#888;font-size:15px}
+  .phead .sb span{cursor:pointer}
+  .ptabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-top:14px;overflow-x:auto}
+  .ptabs .pt{padding:9px 2px;font-size:13px;color:#555;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  .ptabs .pt.on{color:var(--spe);border-color:var(--spe);font-weight:600}
+  .pbody{flex:1 1 auto;overflow:auto;padding:18px 22px}
+
+  /* fields & controls */
+  .sect{margin-bottom:20px}
+  .sect h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--grey);margin:0 0 10px}
+  .kv{display:flex;gap:10px;margin:8px 0;font-size:13px;flex-wrap:wrap}
+  .kv .k{width:180px;color:var(--grey);flex:0 0 auto}
+  .kv .v{color:var(--ink);font-weight:500}
+  .mono{font-family:Consolas,monospace;font-size:12px}
+  .copy{color:var(--spe);font-size:11px;margin-left:6px;cursor:pointer}
+
+  .ctrl{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f4f3f2}
+  .ctrl .meta{flex:1 1 auto}
+  .ctrl .meta .nm{font-size:13.5px;font-weight:600}
+  .ctrl .meta .ds{font-size:12px;color:var(--grey);margin-top:2px;line-height:1.45}
+  .cli{display:inline-block;margin-top:6px;font-family:Consolas,monospace;font-size:11px;color:#3a4a5a;
+       background:#eef3f8;border:1px solid #dbe6f0;border-radius:4px;padding:2px 7px}
+  .ctrl .act{flex:0 0 auto}
+  /* switch */
+  .sw{width:40px;height:22px;border-radius:12px;background:#c8c6c4;position:relative;cursor:pointer;transition:.15s;border:none}
+  .sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+  .sw.on{background:var(--spe)}.sw.on i{left:20px}
+  .num{width:90px;border:1px solid #c8c6c4;border-radius:4px;padding:6px 8px;font-size:13px;font-family:inherit}
+  .txt{width:280px;border:1px solid #c8c6c4;border-radius:4px;padding:6px 8px;font-size:12.5px;font-family:inherit}
+
+  /* permission matrix */
+  table.perm{border-collapse:collapse;font-size:12.5px;margin-top:6px;width:100%}
+  table.perm th,table.perm td{border:1px solid var(--line);padding:6px 9px;text-align:center}
+  table.perm th:first-child,table.perm td:first-child{text-align:left}
+  .chk{width:15px;height:15px;border:2px solid var(--spe);border-radius:3px;display:inline-block;cursor:pointer;position:relative}
+  .chk.on{background:var(--spe)}.chk.on::after{content:"✓";color:#fff;font-size:11px;position:absolute;top:-3px;left:1px}
+  .scope{display:inline-block;font-family:Consolas,monospace;font-size:11px;background:#f3f2f1;border-radius:4px;padding:2px 8px;margin:3px 4px 0 0;color:#444}
+
+  /* platform card */
+  .pcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:flex-start}
+  .pcard .pi{width:30px;height:30px;border-radius:7px;background:#eef3f8;color:var(--spe);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .pcard .pn{font-weight:600;font-size:13px}
+  .pcard .pu{font-family:Consolas,monospace;font-size:11.5px;color:#555;margin-top:3px}
+  .pcard .rm{margin-left:auto;color:#888;cursor:pointer;font-size:12px}
+
+  .btn{font-family:inherit;font-size:13px;border-radius:5px;border:1px solid #c8c6c4;background:#fff;color:var(--ink);padding:7px 15px;cursor:pointer;font-weight:600}
+  .btn:hover{background:#f3f2f1}
+  .btn.primary{background:var(--spe);border-color:var(--spe);color:#fff}.btn.primary:hover{background:var(--spe-dark)}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  .btn.danger{color:var(--danger);border-color:#e6b3b6}.btn.danger:hover{background:#fdf3f3}
+  .banner{background:#f3f8fd;border:1px solid #d9e8f6;border-left:4px solid var(--spe);border-radius:7px;padding:11px 13px;font-size:12.5px;line-height:1.5;margin-bottom:14px}
+  .banner.green{background:#eef9f1;border-color:#cde9d6;border-left-color:var(--ok)}
+  .banner.amber{background:#fff8ec;border-color:#f3e2c2;border-left-color:var(--warn)}
+  .banner.danger{background:#fdf3f3;border-color:#eccccd;border-left-color:var(--danger)}
+  .pactions{flex:0 0 auto;border-top:1px solid var(--line);padding:12px 22px;display:flex;gap:10px;align-items:center}
+  .pactions .sp{flex:1 1 auto}
+  .toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#323130;color:#fff;
+         padding:10px 18px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:#e8f1fb;color:var(--spe);margin-left:8px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="protobar">
+  <span>Prototype · <b>Managing SharePoint Embedded apps on SPAC</b></span>
+  <span>SharePoint admin center → SharePoint Embedded → Apps → <b>(app) detailed panel</b></span>
+  <span class="hint">Click the tabs in the panel · toggles & actions are live</span>
+</div>
+
+<div class="adminbar">
+  <span class="mslogo"><i></i><i></i><i></i><i></i></span>
+  <span class="ttl">SharePoint admin center</span>
+  <span class="right"><span>🌙 Dark mode</span><span>Copilot</span><span>⚙</span><span>?</span><span class="av">A</span></span>
+</div>
+
+<div class="layout">
+  <nav class="leftnav">
+    <div class="ni">Home</div>
+    <div class="ni head">Sites</div>
+    <div class="ni head" style="color:var(--spe)">SharePoint Embedded</div>
+    <div class="ni sel">Apps</div>
+    <div class="ni sub">Active containers</div>
+    <div class="ni sub">Archived containers</div>
+    <div class="ni sub">Deleted containers</div>
+    <div class="ni head">Backup</div>
+    <div class="ni head">Policies</div>
+    <div class="ni head">Settings</div>
+    <div class="ni head">Migration</div>
+    <div class="ni head">Reports</div>
+  </nav>
+
+  <div class="main">
+    <div class="listpane">
+      <h1>Apps</h1>
+      <div class="muted">Install, set up, and manage your SharePoint Embedded apps. <span class="lnk">Learn more</span></div>
+      <div class="tabsrow"><div class="t on">Installed apps</div><div class="t">Owned apps</div></div>
+      <div class="createbtn">＋ Create app</div>
+      <table class="grid" id="appTable">
+        <tr><th>App name</th><th>Publisher</th><th>Billing type</th><th>Billing status</th><th>Installed date</th></tr>
+      </table>
+      <div class="muted" style="margin-top:14px">Select an app to open its detailed panel and manage it. The
+        <b>detailed panel</b> brings the controls that today live in Microsoft Graph and PowerShell into the admin center.</div>
+    </div>
+
+    <div id="scrim" class="scrim" style="display:none"></div>
+    <div id="panel" class="panel" style="display:none"></div>
+    <div id="toast" class="toast"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- data ---------------- */
+const APPS = [
+  {id:"docuflow", name:"Fabrikam DocuFlow", pub:"External org", billing:"User org", status:"Active", date:"11/5/2026", sel:true},
+  {id:"abc", name:"ABC", pub:"Your org", billing:"User org", status:"Active", date:"15/6/2026"},
+  {id:"xyz", name:"XYZ", pub:"Your org", billing:"Owner org", status:"Active", date:"15/6/2026"},
+  {id:"nw", name:"Northwind Vault", pub:"External org", billing:"Owner org", status:"Active", date:"1/6/2026"},
+  {id:"trial", name:"Trial_App", pub:"External org", billing:"Owner org", status:"Active", date:"18/5/2026"}
+];
+
+const APP = {
+  name:"Fabrikam DocuFlow", initials:"DF",
+  entraId:"7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  speId:"8d37bd98-90d1-4d8c-822e-ee248fd1a5ab",
+  ctName:"DocuFlow Standard Workspace",
+  ctId:"3a6b8c2e-1f4d-4e9a-bb12-9f0c7d5e1a22",
+  sub:"f65f082d-a073-4451-9a3b-235595ef2cd8",
+  rg:"Syntex_PAYG_Test_Resource_Group"
+};
+
+/* mutable state */
+const S = {
+  tab:"overview",
+  cfg:{ discover:true, search:true, versioning:true, verlimit:100, maxgb:100, restrict:false, archive:false,
+        url:"https://docuflow.fabrikam.com/c/{container-id}", chat:"docuflow.fabrikam.com, *.fabrikam.com" },
+  consent:true,
+  binView:false,
+  containers:[
+    {n:"Acme Corp — Contracts", id:"b!8Hk2…A1", gb:"4.2 GB", owner:"Acme Corp", st:"Active"},
+    {n:"Acme Corp — Drawings", id:"b!9Lp7…C3", gb:"1.1 GB", owner:"Acme Corp", st:"Active"},
+    {n:"Northwind — Records", id:"b!2Qr4…F8", gb:"820 MB", owner:"Northwind", st:"Active"},
+    {n:"Contoso — Q3 Audit", id:"b!5Tz1…K9", gb:"260 MB", owner:"Contoso", st:"Archived"}
+  ],
+  bin:[
+    {n:"Fabrikam — Sandbox", id:"b!0Aa0…Z0", gb:"45 MB", owner:"Fabrikam", deleted:"12/6/2026 · 88 days left"}
+  ],
+  guests:[ {app:"Fabrikam Backup Service", appId:"a1b2…", del:["read","write"], ao:["read"]} ],
+  platforms:[
+    {ic:"🌐", n:"Web", u:"https://docuflow.fabrikam.com/auth"},
+    {ic:"⚛", n:"Single-page application (SPA)", u:"https://app.docuflow.fabrikam.com"},
+    {ic:"⚙", n:"Daemon / app-only", u:"Client certificate + secret"},
+    {ic:"📱", n:"Mobile & desktop", u:"msal7c9e6679://auth"}
+  ]
+};
+
+/* ---------------- list ---------------- */
+function renderList(){
+  const t = document.getElementById("appTable");
+  t.querySelectorAll("tr.row").forEach(r=>r.remove());
+  APPS.forEach(a=>{
+    const tr=document.createElement("tr");
+    tr.className="row"+(a.sel?" sel":"");
+    tr.innerHTML=`<td><b>${a.name}</b></td><td>${a.pub}</td><td>${a.billing}</td>
+      <td><span class="pill">${a.status}</span></td><td>${a.date}</td>`;
+    tr.onclick=()=>{ APPS.forEach(x=>x.sel=false); a.sel=true; renderList(); if(a.id==="docuflow"){openPanel();} else {openPanelGeneric(a);} };
+    t.appendChild(tr);
+  });
+}
+
+/* ---------------- panel ---------------- */
+const TABS=[["overview","Overview"],["config","Configuration"],["perms","Permissions"],
+            ["platforms","Platforms"],["billing","Billing"],["containers","Containers"],["lifecycle","Lifecycle"]];
+
+function openPanel(){
+  document.getElementById("scrim").style.display="block";
+  const p=document.getElementById("panel"); p.style.display="flex";
+  p.innerHTML=`
+    <div class="phead">
+      <div class="row1">
+        <div class="ic">${APP.initials}</div>
+        <div><h2>${APP.name} <span class="pill">Active</span></h2>
+          <div class="muted">Container type: ${APP.ctName}</div></div>
+        <div class="sb"><span title="Refresh">⟳</span><span title="Close" onclick="closePanel()">✕</span></div>
+      </div>
+      <div class="ptabs" id="ptabs">
+        ${TABS.map(t=>`<div class="pt ${S.tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</div>`).join("")}
+      </div>
+    </div>
+    <div class="pbody" id="pbody"></div>
+    <div class="pactions" id="pactions"></div>`;
+  renderTab();
+}
+function openPanelGeneric(a){
+  document.getElementById("scrim").style.display="block";
+  const p=document.getElementById("panel"); p.style.display="flex";
+  p.innerHTML=`<div class="phead"><div class="row1">
+      <div class="ic">${a.name[0]}</div><div><h2>${a.name} <span class="pill">Active</span></h2>
+      <div class="muted">${a.pub} · ${a.billing}</div></div>
+      <div class="sb"><span onclick="closePanel()">✕</span></div></div></div>
+    <div class="pbody"><div class="banner">This is a sample app. Open <b>Fabrikam DocuFlow</b> to explore the full
+      management experience this prototype demonstrates.</div></div>`;
+}
+function closePanel(){document.getElementById("scrim").style.display="none";document.getElementById("panel").style.display="none";}
+function setTab(t){S.tab=t;document.querySelectorAll("#ptabs .pt").forEach(e=>e.classList.remove("on"));
+  document.querySelector(`#ptabs .pt[onclick*="'${t}'"]`).classList.add("on");renderTab();}
+function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200);}
+
+function renderTab(){
+  document.getElementById("pbody").innerHTML = ({
+    overview:tabOverview, config:tabConfig, perms:tabPerms, platforms:tabPlatforms,
+    billing:tabBilling, containers:tabContainers, lifecycle:tabLifecycle
+  })[S.tab]();
+  document.getElementById("pactions").innerHTML = actionsFor(S.tab);
+}
+
+/* ---- tab: overview ---- */
+function row(k,v){return `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`;}
+function tabOverview(){
+  return `<div class="banner green"><b>Admin consent granted</b> by a <b>SharePoint Embedded Administrator</b> — no Global Administrator required.</div>
+  <div class="sect"><h3>Identity</h3>
+    ${row("Status",'<span class="pill">Active</span>')}
+    ${row("Entra app ID",`<span class="mono">${APP.entraId}</span><span class="copy" onclick="toast('Copied')">Copy</span>`)}
+    ${row("SharePoint Embedded app ID",`<span class="mono">${APP.speId}</span><span class="copy" onclick="toast('Copied')">Copy</span>`)}
+    ${row("Container type",APP.ctName)}
+    ${row("Container type ID",`<span class="mono">${APP.ctId}</span><span class="copy" onclick="toast('Copied')">Copy</span>`)}
+    ${row("Publisher","Your org")}
+    ${row("Created","11 May 2026")}
+    ${row("Expiration","—")}
+  </div>
+  <div class="sect"><h3>At a glance</h3>
+    ${row("Billing type","User org (consuming tenant pays)")}
+    ${row("Active containers","3")}
+    ${row("Registered platforms","4")}
+    ${row("Guest apps","1")}
+  </div>`;
+}
+
+/* ---- tab: configuration ---- */
+function sw(on,key){return `<button class="sw ${on?'on':''}" onclick="toggleCfg('${key}')"><i></i></button>`;}
+function ctrl(nm,ds,cli,act){return `<div class="ctrl"><div class="meta"><div class="nm">${nm}</div>
+  <div class="ds">${ds}</div><span class="cli">${cli}</span></div><div class="act">${act}</div></div>`;}
+function tabConfig(){
+  const c=S.cfg;
+  return `<div class="banner">These settings come from <b>Set-SPOContainerTypeConfiguration</b> and the
+    <b>fileStorageContainerType</b> Graph resource. Changes apply to <b>new</b> containers of this type;
+    existing containers may need their settings updated directly.</div>
+  ${ctrl("Content discoverability",
+    "When on, files surface across Microsoft 365 (MRU, office.com, onedrive.com, search). Off keeps content hidden.",
+    "fileStorageContainerType.settings.isDiscoverabilityEnabled · -DiscoverabilityDisabled", sw(c.discover,"discover"))}
+  ${ctrl("Enterprise search",
+    "Allow content in containers to be returned in Microsoft Search results.",
+    "settings.isSearchEnabled", sw(c.search,"search"))}
+  ${ctrl("Item versioning",
+    "Keep major versions of files in containers.",
+    "settings.isItemVersioningEnabled", sw(c.versioning,"versioning"))}
+  ${ctrl("Major version limit",
+    "Maximum number of major versions retained per item.",
+    "settings.itemMajorVersionLimit", `<input class="num" value="${c.verlimit}" onchange="setCfg('verlimit',this.value)">`)}
+  ${ctrl("Max storage per container",
+    "Upper bound on storage for a single container (GB).",
+    "settings.maxStoragePerContainerInBytes", `<input class="num" value="${c.maxgb}" onchange="setCfg('maxgb',this.value)"> GB`)}
+  ${ctrl("Restricted sharing",
+    "When on, only a container's owner and managers can share its files.",
+    "settings.isSharingRestricted · -SharingRestricted", sw(c.restrict,"restrict"))}
+  ${ctrl("Archive containers",
+    "Allow containers of this type to be archived to reduce cost.",
+    "settings.isArchiveEnabled", sw(c.archive,"archive"))}
+  ${ctrl("Application launch URL",
+    "URL template used to open an item in the app (the {container-id} token is substituted).",
+    "settings.urlTemplate · applicationRedirectUrls", `<input class="txt" value="${c.url}" onchange="setCfg('url',this.value)">`)}
+  ${ctrl("Copilot embedded chat — allowed hosts",
+    "Hosts permitted to embed the SharePoint Embedded chat / agent experience.",
+    "settings.agent.chatEmbedAllowedHosts", `<input class="txt" value="${c.chat}" onchange="setCfg('chat',this.value)">`)}`;
+}
+function toggleCfg(k){S.cfg[k]=!S.cfg[k];renderTab();}
+function setCfg(k,v){S.cfg[k]=v;}
+
+/* ---- tab: permissions ---- */
+function permRow(label,scopes){return `<tr><td>${label}</td>${scopes.map(s=>`<td><span class="chk ${s?'on':''}"></span></td>`).join("")}</tr>`;}
+function tabPerms(){
+  return `<div class="banner">Permissions and admin consent that today require the registration API or PowerShell.
+    A <b>SharePoint Embedded Administrator</b> can grant org-wide admin consent here — no Global Administrator needed.</div>
+  <div class="sect"><h3>Owning application — ${APP.name}</h3>
+    <table class="perm"><tr><th>Call type</th><th>Read</th><th>Write</th><th>Create</th><th>Delete</th><th>Manage</th></tr>
+      ${permRow("Delegated",[1,1,1,1,1])}
+      ${permRow("App-only",[1,1,1,1,1])}
+    </table>
+    <div class="muted" style="margin-top:6px">Owning app is granted <b>full</b> permissions on its container type.</div>
+  </div>
+  <div class="sect"><h3>Guest applications</h3>
+    ${S.guests.map(g=>`<div class="pcard"><div class="pi">＋</div><div><div class="pn">${g.app}</div>
+       <div class="muted">App ID ${g.appId} · Delegated: ${g.del.join(", ")} · App-only: ${g.ao.join(", ")}</div></div>
+       <span class="rm" onclick="toast('Guest app removed (demo)')">Remove</span></div>`).join("")}
+    <button class="btn sm" style="margin-top:8px" onclick="addGuest()">＋ Add guest app</button>
+    <div class="muted" style="margin-top:6px">Grant another app (e.g., backup, eDiscovery) scoped access to this type's containers.</div>
+  </div>
+  <div class="sect"><h3>Microsoft Entra permission scopes</h3>
+    <div><span class="scope">FileStorageContainerType.Manage.All</span>
+      <span class="scope">FileStorageContainerTypeReg.Selected</span>
+      <span class="scope">FileStorageContainer.Selected</span></div>
+  </div>
+  <div class="sect"><h3>Admin consent</h3>
+    <div class="banner ${S.consent?'green':'amber'}">${S.consent
+      ? '✔ Granted org-wide by a SharePoint Embedded Administrator.'
+      : '⚠ Not granted. The app cannot operate until consent is granted.'}</div>
+    <button class="btn ${S.consent?'':'primary'}" onclick="toggleConsent()">${S.consent?'Revoke admin consent':'Grant admin consent'}</button>
+  </div>`;
+}
+function addGuest(){S.guests.push({app:"New guest app",appId:"new…",del:["read"],ao:["none"]});renderTab();toast("Guest app added");}
+function toggleConsent(){S.consent=!S.consent;renderTab();toast(S.consent?"Admin consent granted":"Admin consent revoked");}
+
+/* ---- tab: platforms ---- */
+function tabPlatforms(){
+  return `<div class="banner">Platforms and their redirect configurations are selected when the app is created and can be
+    managed here afterwards — without editing the Entra app registration by hand.</div>
+  ${S.platforms.map((p,i)=>`<div class="pcard"><div class="pi">${p.ic}</div>
+     <div><div class="pn">${p.n}</div><div class="pu">${p.u}</div></div>
+     <span class="rm" onclick="rmPlatform(${i})">Remove</span></div>`).join("")}
+  <button class="btn sm" style="margin-top:8px" onclick="addPlatform()">＋ Add platform</button>`;
+}
+function rmPlatform(i){S.platforms.splice(i,1);renderTab();toast("Platform removed");}
+function addPlatform(){S.platforms.push({ic:"🔗",n:"New platform",u:"https://…/auth"});renderTab();toast("Platform added");}
+
+/* ---- tab: billing ---- */
+function tabBilling(){
+  return `<div class="banner">Billing details previously read from the panel only — now editable here.</div>
+  <div class="sect"><h3>Billing</h3>
+    ${row("Billing type",'User org <span class="muted">(consuming tenant pays · set at creation, immutable)</span>')}
+    ${row("Billing classification","Standard")}
+    ${row("Billing status",'<span class="pill">Active</span>')}
+    ${row("Azure subscription ID",`<span class="mono">${APP.sub}</span>`)}
+    ${row("Resource group",APP.rg)}
+  </div>
+  <div class="sect"><h3>Actions</h3>
+    <button class="btn sm" onclick="toast('Open Azure subscription picker (demo)')">Change subscription</button>
+    <button class="btn sm" onclick="toast('Opened usage report (demo)')">View usage &amp; cost</button>
+  </div>`;
+}
+
+/* ---- tab: containers ---- */
+function tabContainers(){
+  if(S.binView){
+    return `<div class="banner amber">Recycle bin — deleted containers are retained for <b>93 days</b>, then permanently deleted.</div>
+      <button class="btn sm" style="margin-bottom:10px" onclick="S.binView=false;renderTab()">← Back to active containers</button>
+      <table class="grid"><tr><th>Container</th><th>Storage</th><th>Owner</th><th>Deleted</th><th></th></tr>
+      ${S.bin.map((c,i)=>`<tr><td><b>${c.n}</b><div class="muted mono">${c.id}</div></td><td>${c.gb}</td><td>${c.owner}</td>
+        <td><span class="pill del">${c.deleted}</span></td>
+        <td><span class="lnk" onclick="restoreC(${i})">Restore</span> · <span class="lnk" onclick="purgeC(${i})">Delete</span></td></tr>`).join("")}
+      </table>
+      <div class="cli" style="margin-top:10px">Get-SPODeletedContainer · Restore-SPODeletedContainer</div>`;
+  }
+  return `<div class="banner">Containers of this type in the tenant. Recycle, restore and inspect storage — the
+    work of <b>Get-SPOContainer</b> / <b>Remove-SPOContainer</b>, in the UI.</div>
+    <div style="margin-bottom:8px"><button class="btn sm" onclick="S.binView=true;renderTab()">🗑 Recycle bin (${S.bin.length})</button></div>
+    <table class="grid"><tr><th>Container</th><th>Storage</th><th>Owner</th><th>Status</th><th></th></tr>
+    ${S.containers.map((c,i)=>`<tr><td><b>${c.n}</b><div class="muted mono">${c.id}</div></td><td>${c.gb}</td><td>${c.owner}</td>
+      <td><span class="pill ${c.st==='Archived'?'arch':''}">${c.st}</span></td>
+      <td><span class="lnk" onclick="recycleC(${i})">Recycle</span></td></tr>`).join("")}
+    </table>
+    <div class="cli" style="margin-top:10px">Get-SPOContainer -OwningApplicationId ${APP.entraId.slice(0,8)}…</div>`;
+}
+function recycleC(i){const c=S.containers.splice(i,1)[0];S.bin.unshift({n:c.n,id:c.id,gb:c.gb,owner:c.owner,deleted:"today · 93 days left"});renderTab();toast("Container moved to recycle bin");}
+function restoreC(i){const c=S.bin.splice(i,1)[0];S.containers.push({n:c.n,id:c.id,gb:c.gb,owner:c.owner,st:"Active"});renderTab();toast("Container restored");}
+function purgeC(i){S.bin.splice(i,1);renderTab();toast("Container permanently deleted");}
+
+/* ---- tab: lifecycle ---- */
+function tabLifecycle(){
+  return `<div class="sect"><h3>Lifecycle</h3>
+    <div class="banner">Trial and standard container types, expiration and conversion are managed here.</div>
+    ${row("Type state","Standard (production)")}
+    ${row("Expiration","—")}
+    <button class="btn sm" onclick="toast('Trial → Standard conversion (demo)')">Convert / extend</button>
+  </div>
+  <div class="sect"><h3 style="color:var(--danger)">Danger zone</h3>
+    <div class="banner danger">Deleting the container type or app affects every container and consuming tenant. These
+      actions are reversible only within the retention window.</div>
+    <button class="btn danger sm" onclick="toast('Recycle container type (demo)')">Recycle container type</button>
+    <button class="btn danger sm" onclick="toast('Deactivate app (demo)')">Deactivate app</button>
+    <button class="btn danger sm" onclick="toast('Delete app (demo)')">Delete app</button>
+  </div>`;
+}
+
+/* ---- per-tab footer actions ---- */
+function actionsFor(t){
+  if(t==="config"||t==="billing"){
+    return `<span class="muted">Changes apply to new containers of this type.</span><div class="sp"></div>
+      <button class="btn" onclick="closePanel()">Cancel</button>
+      <button class="btn primary" onclick="toast('Settings saved')">Save changes</button>`;
+  }
+  if(t==="perms"){
+    return `<div class="sp"></div><button class="btn" onclick="closePanel()">Close</button>
+      <button class="btn primary" onclick="toast('Permissions updated')">Save permissions</button>`;
+  }
+  return `<div class="sp"></div><button class="btn" onclick="closePanel()">Close</button>`;
+}
+
+/* ---------------- init ---------------- */
+renderList();
+openPanel();
+</script>
+</body>
+</html>
