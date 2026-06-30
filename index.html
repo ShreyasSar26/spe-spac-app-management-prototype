@@ -164,7 +164,8 @@
         <tr><th>App name</th><th>Publisher</th><th>Billing type</th><th>Billing status</th><th>Installed date</th></tr>
       </table>
       <div class="muted" style="margin-top:14px">Select an app to open its detailed panel and manage it. The
-        <b>detailed panel</b> brings the controls that today live in Microsoft Graph and PowerShell into the admin center.</div>
+        <b>detailed panel</b> brings the controls that today live in Microsoft Graph and PowerShell into the admin center.
+        App installation here applies to <b>Line-of-Business apps</b> (registered in this tenant); ISV apps onboard via Microsoft Marketplace.</div>
     </div>
 
     <div id="scrim" class="scrim" style="display:none"></div>
@@ -234,7 +235,7 @@ function renderList(){
 
 /* ---------------- panel ---------------- */
 const TABS=[["overview","Overview"],["config","Configuration"],["perms","Permissions"],
-            ["platforms","Platforms"],["billing","Billing"],["containers","Containers"],["lifecycle","Lifecycle"]];
+            ["billing","Billing"],["lifecycle","Lifecycle"]];
 
 function openPanel(){
   document.getElementById("scrim").style.display="block";
@@ -281,7 +282,7 @@ function renderTab(){
 /* ---- tab: overview ---- */
 function row(k,v){return `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`;}
 function tabOverview(){
-  return `<div class="banner green"><b>Admin consent granted</b> by a <b>SharePoint Embedded Administrator</b> — no Global Administrator required.</div>
+  return `<div class="banner green"><b>Admin consent granted</b> — organization-wide.</div>
   <div class="sect"><h3>Identity</h3>
     ${row("Status",'<span class="pill">Active</span>')}
     ${row("Entra app ID",`<span class="mono">${APP.entraId}</span><span class="copy" onclick="toast('Copied')">Copy</span>`)}
@@ -295,7 +296,6 @@ function tabOverview(){
   <div class="sect"><h3>At a glance</h3>
     ${row("Billing type","User org (consuming tenant pays)")}
     ${row("Active containers","3")}
-    ${row("Registered platforms","4")}
     ${row("Guest apps","1")}
   </div>`;
 }
